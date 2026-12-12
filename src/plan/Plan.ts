@@ -22,7 +22,12 @@ export type Change = Data.TaggedEnum<{
   Remove: { readonly path: HomePath; readonly found: Found }
   Keep: { readonly path: HomePath; readonly wanted: Wanted }
   Forget: { readonly path: HomePath }
-  Drift: { readonly path: HomePath; readonly reason: string }
+  Drift: {
+    readonly path: HomePath
+    readonly reason: string
+    readonly found: Found
+    readonly wanted: Option.Option<Wanted>
+  }
 }>
 
 export const Change = Data.taggedEnum<Change>()
@@ -49,7 +54,7 @@ const replaceExisting = ({
   if (found.fingerprint === wanted.fingerprint) return Change.Keep({ path: facts.path, wanted })
 
   if (Actual.$is("Directory")(found.actual))
-    return Change.Drift({ path: facts.path, reason: "a directory is in the way" })
+    return Change.Drift({ path: facts.path, reason: "a directory is in the way", found, wanted: Option.some(wanted) })
 
   if (wanted.appOwned) return Change.Update({ path: facts.path, wanted, found })
 
@@ -57,9 +62,20 @@ const replaceExisting = ({
 
   if (wroteThisVersion(facts.journal, found)) return Change.Update({ path: facts.path, wanted, found })
 
-  if (Option.isSome(facts.journal)) return Change.Drift({ path: facts.path, reason: "changed since okoume wrote it" })
+  if (Option.isSome(facts.journal))
+    return Change.Drift({
+      path: facts.path,
+      reason: "changed since okoume wrote it",
+      found,
+      wanted: Option.some(wanted)
+    })
 
-  return Change.Drift({ path: facts.path, reason: "exists and was not written by okoume" })
+  return Change.Drift({
+    path: facts.path,
+    reason: "exists and was not written by okoume",
+    found,
+    wanted: Option.some(wanted)
+  })
 }
 
 const removeUnwanted = (facts: Facts): Change =>
@@ -68,7 +84,12 @@ const removeUnwanted = (facts: Facts): Change =>
     onSome: (found) =>
       wroteThisVersion(facts.journal, found)
         ? Change.Remove({ path: facts.path, found })
-        : Change.Drift({ path: facts.path, reason: "no longer wanted, but changed since okoume wrote it" })
+        : Change.Drift({
+            path: facts.path,
+            reason: "no longer wanted, but changed since okoume wrote it",
+            found,
+            wanted: Option.none()
+          })
   })
 
 export const decide = (facts: Facts): Change =>

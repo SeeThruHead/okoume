@@ -78,13 +78,14 @@ const plan = Command.make(
   "plan",
   {
     ...machineFlags,
-    check: Flag.Boolean("check").pipe(Flag.withDescription("Fail when anything would change"), Flag.withDefault(false))
+    check: Flag.Boolean("check").pipe(Flag.withDescription("Fail when anything would change"), Flag.withDefault(false)),
+    diff: Flag.Boolean("diff").pipe(Flag.withDescription("Show how each changed file differs"), Flag.withDefault(false))
   },
   (flags) =>
     Effect.gen(function* () {
       const machinePlan = yield* Effect.flatMap(Effect.service(Planner), (planner) => planner.plan)
       const changing = Report.changing(machinePlan.changes)
-      yield* Console.log(Report.render(machinePlan.changes))
+      yield* Console.log(Report.render(machinePlan.changes, { diff: flags.diff }))
 
       if (flags.check && changing.length > 0) return yield* new PlanHasChanges({ count: changing.length })
     }).pipe(Effect.provide(machineLayer(flags)))
