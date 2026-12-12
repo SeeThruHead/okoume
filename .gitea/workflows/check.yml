@@ -36,7 +36,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
       - name: Tools the yadm side needs
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq jq ripgrep
+        run: command -v jq && command -v rg
       - name: yadm 3.5.0
         run: |
           curl -fsSL -o "$RUNNER_TEMP/yadm" https://raw.githubusercontent.com/yadm-dev/yadm/3.5.0/yadm
