@@ -10,14 +10,15 @@ user="$5"
 fake="$work/yadm-home"
 yadm_dir="$work/yadm-dir"
 yadm_data="$work/yadm-data"
+yadm_bin="${YADM_BIN:-$HOME/.local/bin/yadm}"
 
 mkdir -p "$fake" "$yadm_dir" "$yadm_data"
-git clone -q --bare "$HOME/.local/share/yadm/repo.git" "$yadm_data/repo.git"
+git clone -q --bare "${OKOUME_DOTFILES:-$HOME/.local/share/yadm/repo.git}" "$yadm_data/repo.git"
 git --git-dir="$yadm_data/repo.git" config core.bare false
 git --git-dir="$yadm_data/repo.git" config core.worktree "$fake"
 git --git-dir="$yadm_data/repo.git" --work-tree="$fake" checkout -q -f HEAD -- .
 
-yadm_cmd=(env HOME="$fake" "$HOME/.local/bin/yadm" -Y "$yadm_dir" --yadm-data "$yadm_data")
+yadm_cmd=(env HOME="$fake" "$yadm_bin" -Y "$yadm_dir" --yadm-data "$yadm_data")
 IFS=, read -ra class_list <<<"$classes"
 printf '%s\n' "${class_list[@]}" | while read -r class; do "${yadm_cmd[@]}" config --add local.class "$class"; done
 "${yadm_cmd[@]}" config local.os "$os"
@@ -26,7 +27,7 @@ printf '%s\n' "${class_list[@]}" | while read -r class; do "${yadm_cmd[@]}" conf
 
 shim="$work/yadm-shim"
 mkdir -p "$shim"
-printf '#!/bin/sh\nexec env HOME=%q %q -Y %q --yadm-data %q "$@"\n' "$fake" "$HOME/.local/bin/yadm" "$yadm_dir" "$yadm_data" >"$shim/yadm"
+printf '#!/bin/sh\nexec env HOME=%q %q -Y %q --yadm-data %q "$@"\n' "$fake" "$yadm_bin" "$yadm_dir" "$yadm_data" >"$shim/yadm"
 chmod 755 "$shim/yadm"
 
 rm -f "$fake"/.agents/rules/*.md

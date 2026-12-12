@@ -11,7 +11,8 @@ selected="${*:-sthdev}"
 
 mkdir -p "$work"
 ln -sfn "$work" "$here/work/latest"
-git clone -q "$HOME/.local/share/yadm/repo.git" "$work/repo"
+dotfiles="${OKOUME_DOTFILES:-$HOME/.local/share/yadm/repo.git}"
+git clone -q "$dotfiles" "$work/repo"
 
 mapfile -t machine_flags < <(awk '!/^#/ && NF { print "--machine"; print $1 "=" $2 ":" $3 }' "$profiles")
 $oku import yadm "$work/repo" --out "$work/layers" "${machine_flags[@]}" >"$work/import.log"

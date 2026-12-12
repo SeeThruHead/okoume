@@ -1,0 +1,50 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: sthdev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: https://github.com/oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Typecheck, lint, format and tests
+        run: bun run typecheck && bun run lint && bun run format:check && bun run test
+
+  golden:
+    runs-on: sthdev
+    needs: check
+    env:
+      DOTFILES_READ_TOKEN: ${{ secrets.DOTFILES_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: https://github.com/oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Tools the yadm side needs
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq jq ripgrep
+      - name: yadm 3.5.0
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/yadm" https://raw.githubusercontent.com/yadm-dev/yadm/3.5.0/yadm
+          chmod 755 "$RUNNER_TEMP/yadm"
+          echo "YADM_BIN=$RUNNER_TEMP/yadm" >> "$GITHUB_ENV"
+      - name: The dotfiles, read-only
+        if: env.DOTFILES_READ_TOKEN != ''
+        run: |
+          git clone -q --bare "https://x-access-token:${DOTFILES_READ_TOKEN}@github.com/SeeThruHead/dotfiles.git" "$RUNNER_TEMP/dotfiles.git"
+          echo "OKOUME_DOTFILES=$RUNNER_TEMP/dotfiles.git" >> "$GITHUB_ENV"
+      - name: okoume matches yadm byte for byte on every profile
+        if: env.DOTFILES_READ_TOKEN != ''
+        run: git config --global user.email ci@okoume && git config --global user.name ci && bash test/golden/run.sh sthdev mac-mini work-mac
