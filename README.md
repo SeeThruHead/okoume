@@ -1,3 +1,3 @@
-# okoume (working name)
+# okoume
 
-Dotfiles as a composition of Effect layers. Brief: ~/tmp/investigations/dotfiles-layers/brief.md
+Dotfiles as a composition of Effect layers. Short command: `oku`.
