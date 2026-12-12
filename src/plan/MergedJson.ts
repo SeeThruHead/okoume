@@ -10,9 +10,9 @@ type JsonObject = { readonly [key: string]: Json }
 const isObject = (value: Json): value is JsonObject => Predicate.isObject(value) && !globalThis.Array.isArray(value)
 
 const mergedValue = (options: { readonly key: string; readonly value: Json; readonly above: JsonObject }) => {
-  const aboveValue = options.above[options.key]
+  if (!Object.hasOwn(options.above, options.key)) return options.value
 
-  return aboveValue === undefined ? options.value : deepMerge({ below: options.value, above: aboveValue })
+  return deepMerge({ below: options.value, above: options.above[options.key] ?? null })
 }
 
 export const deepMerge = ({ below, above }: { readonly below: Json; readonly above: Json }): Json => {
