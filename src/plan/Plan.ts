@@ -10,7 +10,11 @@ export type Wanted = {
   readonly appOwned: boolean
 }
 
-export type Found = { readonly actual: Actual; readonly fingerprint: Fingerprint }
+export type Found = {
+  readonly actual: Actual
+  readonly fingerprint: Fingerprint
+  readonly reaches: ReadonlyArray<Fingerprint>
+}
 
 export type Change = Data.TaggedEnum<{
   Create: { readonly path: HomePath; readonly wanted: Wanted }
@@ -48,6 +52,8 @@ const replaceExisting = ({
     return Change.Drift({ path: facts.path, reason: "a directory is in the way" })
 
   if (wanted.appOwned) return Change.Update({ path: facts.path, wanted, found })
+
+  if (found.reaches.includes(wanted.fingerprint)) return Change.Update({ path: facts.path, wanted, found })
 
   if (wroteThisVersion(facts.journal, found)) return Change.Update({ path: facts.path, wanted, found })
 

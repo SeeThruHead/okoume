@@ -5,11 +5,19 @@ import type { HomePath } from "../domain/HomePath.ts"
 
 export type Actual = Data.TaggedEnum<{
   File: { readonly bytes: Uint8Array; readonly mode: FileMode.FileMode }
-  Link: { readonly target: string }
+  Link: {
+    readonly target: string
+    readonly further: ReadonlyArray<string>
+    readonly pointsAt: Option.Option<FileContent>
+  }
   Directory: {}
 }>
 
+export type FileContent = { readonly bytes: Uint8Array; readonly mode: FileMode.FileMode }
+
 export const Actual = Data.taggedEnum<Actual>()
+
+const maxLinkHops = 8
 
 export class HomeWriteFailed extends Schema.TaggedError<HomeWriteFailed, { readonly brand: unique symbol }>()(
   "HomeWriteFailed",
@@ -40,10 +48,38 @@ export class HomeFiles extends Context.Service<
         const failed = (relative: HomePath, action: string) => (cause: unknown) =>
           new HomeWriteFailed({ path: relative, action, cause })
 
+        const fileBehindLink = Effect.fnUntraced(
+          function* (at: string) {
+            const targetStat = yield* fs.stat(at)
+
+            if (targetStat.type !== "File") return Option.none<FileContent>()
+
+            return Option.some({ bytes: yield* fs.readFile(at), mode: FileMode.fromStat(targetStat.mode) })
+          },
+          Effect.orElseSucceed(() => Option.none<FileContent>())
+        )
+
+        const linkTargetsFrom: (at: string, hopsLeft: number) => Effect.Effect<ReadonlyArray<string>> =
+          Effect.fnUntraced(
+            function* (at: string, hopsLeft: number) {
+              if (hopsLeft === 0) return []
+
+              const target = yield* fs.readLink(at)
+              const beyond = yield* linkTargetsFrom(path.resolve(path.dirname(at), target), hopsLeft - 1)
+
+              return [target, ...beyond]
+            },
+            Effect.orElseSucceed(() => [])
+          )
+
         const readAt = Effect.fnUntraced(function* (at: string) {
           const linkStat = yield* fs.lstat(at)
 
-          if (linkStat.type === "SymbolicLink") return Actual.Link({ target: yield* fs.readLink(at) })
+          if (linkStat.type === "SymbolicLink") {
+            const [target = "", ...further] = yield* linkTargetsFrom(at, maxLinkHops)
+
+            return Actual.Link({ target, further, pointsAt: yield* fileBehindLink(at) })
+          }
 
           if (linkStat.type === "Directory") return Actual.Directory()
 

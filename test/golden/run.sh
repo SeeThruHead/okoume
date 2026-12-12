@@ -41,12 +41,28 @@ compare_profile() {
     echo "$name: a second plan after apply still has changes, see $profile/replan.log"
     return 1
   }
-  diff "$profile/yadm.txt" "$profile/oku.txt" >"$profile/diff.txt" && {
-    echo "$name: identical, $(wc -l <"$profile/oku.txt") paths ($(wc -l <"$profile/oku-unresolved.txt") links to paths missing on this machine left out)"
-    return 0
+  diff "$profile/yadm.txt" "$profile/oku.txt" >"$profile/diff.txt" || {
+    echo "$name: $(rg -c '^[<>]' "$profile/diff.txt") differing lines, see $profile/diff.txt"
+    return 1
   }
-  echo "$name: $(rg -c '^[<>]' "$profile/diff.txt") differing lines, see $profile/diff.txt"
-  return 1
+  adopt_yadm_home "$@" || return 1
+  echo "$name: identical, $(wc -l <"$profile/oku.txt") paths ($(wc -l <"$profile/oku-unresolved.txt") links to paths missing on this machine left out); adopting the yadm home drifts nothing"
+}
+
+adopt_yadm_home() {
+  local name="$1" classes="$2" os="$3" hostname="$4" user="$5"
+  local profile="$work/$name"
+  local machine_flags=(--source "$work/layers" --machine "$name" --home "$profile/yadm-home"
+    --journal "$profile/adopt-journal.json" --hostname "$hostname" --user "$user" --os "$os")
+  $oku apply "${machine_flags[@]}" >"$profile/adopt.log"
+  rg -q 'drifted' "$profile/adopt.log" && {
+    echo "$name: applying over the yadm home left drift, see $profile/adopt.log"
+    return 1
+  }
+  $oku plan --check "${machine_flags[@]}" >"$profile/adopt-replan.log" 2>&1 || {
+    echo "$name: a second plan after adopting still has changes, see $profile/adopt-replan.log"
+    return 1
+  }
 }
 
 failures=0

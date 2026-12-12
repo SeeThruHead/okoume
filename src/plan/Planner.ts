@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, Option, Order } from "effect"
+import { Array, Context, type Data, Effect, Layer, Option, Order } from "effect"
 import { Digest } from "effect/crypto"
 import { type Entry, type FileEntry, type LinkEntry, Entry as EntryCases } from "../domain/Desired.ts"
 import type { HomePath } from "../domain/HomePath.ts"
@@ -58,8 +58,27 @@ export class Planner extends Context.Service<Planner, { readonly plan: Effect.Ef
         }))
       }
 
-      const foundOf = (actual: Actual) =>
-        Effect.map(ofActual(actual), (fingerprint): Found => ({ actual, fingerprint }))
+      const linkReaches = Effect.fnUntraced(function* (link: Data.TaggedEnum.Value<Actual, "Link">) {
+        const furtherLinks = Array.map(link.further, (target) => makeFingerprint(`link:${target}`))
+
+        const fileAtEnd = yield* Effect.transposeOption(
+          Option.map(link.pointsAt, ({ bytes, mode }) => ofFile(bytes, mode))
+        )
+
+        return [...furtherLinks, ...Option.toArray(fileAtEnd)]
+      })
+
+      const reachesOf = Actual.$match({
+        File: ({ bytes, mode }) => Effect.map(ofFile(bytes, mode), Array.of),
+        Link: linkReaches,
+        Directory: () => Effect.succeed([])
+      })
+
+      const foundOf = Effect.fnUntraced(function* (actual: Actual) {
+        const found: Found = { actual, fingerprint: yield* ofActual(actual), reaches: yield* reachesOf(actual) }
+
+        return found
+      })
 
       const changeFor = Effect.fnUntraced(function* (options: {
         readonly path: HomePath
