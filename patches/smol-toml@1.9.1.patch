@@ -1,0 +1,14 @@
+diff --git a/dist/primitive.js b/dist/primitive.js
+index 402e1de11f0a36174135012963473962b3423311..07438e28d9b9b07efc370797267a2c5acaa41a72 100644
+--- a/dist/primitive.js
++++ b/dist/primitive.js
+@@ -82,7 +82,8 @@ export function parseString(ctx) {
+         // Baseline state; keep moving forward unless an escape sequence starts
+         else if (!state) {
+             if (!isLiteral && c === 0x5c /* \ */) {
+-                parsed += ctx.s.slice(sliceStart, (sliceStart = ctx.p));
++                parsed += ctx.s.slice(sliceStart, ctx.p);
++                sliceStart = ctx.p;
+                 state = 1;
+             }
+         }

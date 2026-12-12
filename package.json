@@ -1,0 +1,44 @@
+{
+  "name": "okoume",
+  "version": "0.1.0",
+  "description": "Dotfiles as a composition of Effect layers. Each machine's files are a pure function of its layers.",
+  "license": "MIT",
+  "bin": {
+    "oku": "./src/cli/main.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "effect-tsgo patch && lefthook install",
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json",
+    "lint": "oxlint -c oxlintrc.json src test",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "bun --bun vitest run",
+    "golden": "bash test/golden/run.sh",
+    "bundle": "bun build src/cli/main.ts --target=node --format=esm --minify-syntax --outfile dist/oku.js",
+    "native": "PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/share/pkgconfig:/opt/homebrew/lib/pkgconfig porf native -O2 dist/oku.js -o dist/oku",
+    "build": "bun run bundle && bun run native",
+    "check": "moon run okoume:check"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "effect": "4.2.1",
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.67.7",
+    "@effect/vitest": "4.2.1",
+    "@moonrepo/cli": "2.6.4",
+    "@sth/lint": "0.7.0",
+    "@types/bun": "1.4.3",
+    "lefthook": "2.2.2",
+    "oxfmt": "0.73.0",
+    "oxlint": "1.91.0",
+    "porffor": "0.0.0-alpha.27",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "patchedDependencies": {
+    "smol-toml@1.9.1": "patches/smol-toml@1.9.1.patch"
+  }
+}

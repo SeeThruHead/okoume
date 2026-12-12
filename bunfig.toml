@@ -1,0 +1,2 @@
+[install.scopes]
+"@sth" = "https://gitea.sthloc.vip/api/packages/sth/npm/"

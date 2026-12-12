@@ -1,0 +1,18 @@
+$schema: https://moonrepo.dev/schemas/project.json
+fileGroups:
+  sources: ["src/**/*", "test/**/*", "package.json", "tsconfig.json", "!test/golden/work/**"]
+tasks:
+  typecheck:
+    command: bun run typecheck
+    inputs: ["@group(sources)"]
+  lint:
+    command: bun run lint
+    inputs: ["@group(sources)", "oxlintrc.json"]
+  format:
+    command: bun run format:check
+    inputs: ["@group(sources)", ".oxfmtrc.json"]
+  test:
+    command: bun run test
+    inputs: ["@group(sources)", "vitest.config.ts"]
+  check:
+    deps: [typecheck, lint, format, test]

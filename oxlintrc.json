@@ -1,0 +1,8 @@
+{
+  "extends": ["./node_modules/@sth/lint/oxlintrc.preset.json"],
+  "ignorePatterns": ["test/golden/work/**"],
+  "rules": {
+    "sth/run-at-entry-only": ["error", { "entries": ["src/cli/main.ts", "test/golden/run.ts"] }],
+    "sth/unknown-at-edge": ["error", { "edges": ["src/journal/**", "src/importer/**", "src/layers/**", "src/home/**"] }]
+  }
+}
