@@ -1,0 +1,4 @@
+# name classes os hostname user
+sthdev home,omarchy Linux STHDEV sth
+mac-mini home Darwin mac-mini sth
+work-mac work Darwin work-mac shanekeulen
