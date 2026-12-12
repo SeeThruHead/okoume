@@ -4,3 +4,4 @@ coverage/
 .moon/cache/
 test/golden/work/
 .DS_Store
+test/e2e/work/

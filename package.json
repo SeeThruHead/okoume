@@ -15,6 +15,7 @@
     "format:check": "oxfmt --check",
     "test": "bun --bun vitest run",
     "golden": "bash test/golden/run.sh",
+    "e2e": "bash test/e2e/run.sh",
     "bundle": "bun build src/cli/main.ts --target=node --format=esm --minify-syntax --outfile dist/oku.js",
     "native": "PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/share/pkgconfig:/opt/homebrew/lib/pkgconfig porf native -O2 dist/oku.js -o dist/oku",
     "build": "bun run bundle && bun run native",
